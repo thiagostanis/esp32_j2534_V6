@@ -1,0 +1,61 @@
+name: Build ESP32-J2534 DLL (Win32)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  # Permite rodar manualmente pela aba Actions
+  workflow_dispatch:
+
+jobs:
+  build-dll:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Configura CMake (Win32 / Release)
+        run: |
+          cmake ./dll `
+            -G "Visual Studio 17 2022" `
+            -A Win32 `
+            -B build_release
+
+      - name: Compila a DLL
+        run: |
+          cmake --build build_release --config Release
+
+      - name: Verifica DLL gerada
+        run: |
+          if (Test-Path "build_release/Release/esp32_j2534.dll") {
+            Write-Host "DLL gerada com sucesso!"
+            Get-Item "build_release/Release/esp32_j2534.dll" | Select-Object Name, Length, LastWriteTime
+          } else {
+            Write-Error "DLL nao encontrada!"
+            exit 1
+          }
+
+      - name: Upload DLL como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: esp32_j2534_dll_win32
+          path: |
+            build_release/Release/esp32_j2534.dll
+          retention-days: 30
+
+      - name: Upload pacote completo (DLL + firmware + configs)
+        uses: actions/upload-artifact@v4
+        with:
+          name: esp32_j2534_V6_completo
+          path: |
+            build_release/Release/esp32_j2534.dll
+            firmware/
+            protocol.h
+            config.ini
+            register_j2534.reg
+            README.md
+            CHANGES_V6.md
+            INSTALAR_COMO_ADMIN.bat
+          retention-days: 30
